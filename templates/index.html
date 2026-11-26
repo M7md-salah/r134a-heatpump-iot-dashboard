@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>Heat Pump R-134a Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    h1 { text-align: center; color: #38bdf8; }
+    .status { text-align: center; margin-bottom: 20px; font-weight: bold; color: #4ade80; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+    .card { background: #1e293b; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #334155; }
+    .label { font-size: 14px; color: #94a3b8; }
+    .val { font-size: 26px; font-weight: bold; margin-top: 8px; color: #f8fafc; direction: ltr; }
+    .highlight { color: #facc15; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
+    th, td { padding: 12px; text-align: center; border-bottom: 1px solid #334155; }
+    th { background: #334155; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <h1>لوحة مراقبة المضخة الحرارية (Heat Pump - R134a)</h1>
+  <div class="status" id="src">جاري الاتصال...</div>
+
+  <h3>1. قراءات الحساسات المباشرة</h3>
+  <div class="grid">
+    <div class="card"><div class="label">حرارة قبل الكباس (T1)</div><div class="val" id="T1">--</div></div>
+    <div class="card"><div class="label">حرارة بعد الكباس (T2)</div><div class="val" id="T2">--</div></div>
+    <div class="card"><div class="label">حرارة بعد المكثف (T3)</div><div class="val" id="T3">--</div></div>
+    <div class="card"><div class="label">ضغط السحب (P1)</div><div class="val" id="P1">--</div></div>
+    <div class="card"><div class="label">ضغط الطرد (P2)</div><div class="val" id="P2">--</div></div>
+  </div>
+
+  <h3>2. حسابات الأداء والكفاءة (من جدول R-134a)</h3>
+  <div class="grid">
+    <div class="card"><div class="label">حرارة التدفئة (qH)</div><div class="val" id="qH">--</div></div>
+    <div class="card"><div class="label">شغل الكباس (w_in)</div><div class="val" id="win">--</div></div>
+    <div class="card"><div class="label">معامل الأداء (COP_HP)</div><div class="val highlight" id="cop">--</div></div>
+    <div class="card"><div class="label">كارنو المثالي (COP Carnot)</div><div class="val" id="carnot">--</div></div>
+    <div class="card"><div class="label">الكفاءة النسبية</div><div class="val highlight" id="eff">--</div></div>
+  </div>
+
+  <h3>3. جدول قيم المحتوى الحراري (Enthalpy)</h3>
+  <table>
+    <tr><th>النقطة</th><th>المكان في الدورة</th><th>قيمة h (kJ/kg)</th></tr>
+    <tr><td>1</td><td>مدخل الكباس (Evaporator Exit)</td><td id="h1">--</td></tr>
+    <tr><td>2</td><td>مخرج الكباس (Compressor Exit)</td><td id="h2">--</td></tr>
+    <tr><td>3</td><td>مخرج المكثف (Condenser Exit)</td><td id="h3">--</td></tr>
+    <tr><td>4</td><td>مخرج صمام التمدد (Expansion Valve)</td><td id="h4">--</td></tr>
+  </table>
+
+  <script>
+    async function loadData() {
+      try {
+        const res = await fetch('/api/latest');
+        const d = await res.json();
+        if (d.error) return;
+        document.getElementById('src').innerText = d.source;
+        document.getElementById('T1').innerText = d.T1 + " °C";
+        document.getElementById('T2').innerText = d.T2 + " °C";
+        document.getElementById('T3').innerText = d.T3 + " °C";
+        document.getElementById('P1').innerText = d.P1 + " bar";
+        document.getElementById('P2').innerText = d.P2 + " bar";
+        document.getElementById('qH').innerText = d.qH + " kJ/kg";
+        document.getElementById('win').innerText = d.w_in + " kJ/kg";
+        document.getElementById('cop').innerText = d.COP_HP;
+        document.getElementById('carnot').innerText = d.COP_Carnot;
+        document.getElementById('eff').innerText = d.Efficiency + " %";
+        document.getElementById('h1').innerText = d.h1;
+        document.getElementById('h2').innerText = d.h2;
+        document.getElementById('h3').innerText = d.h3;
+        document.getElementById('h4').innerText = d.h4;
+      } catch (e) {}
+    }
+    loadData();
+    setInterval(loadData, 2000);
+  </script>
+</body>
+</html>
