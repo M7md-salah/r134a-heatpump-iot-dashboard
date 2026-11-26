@@ -79,4 +79,6 @@ python app.py
 ## المطور
 
 * **GitHub:** https://github.com/M7md-salah
-* **LinkedIn:** https://www.linkedin.com/in/mohamed-salah-aldein-556441262
+* **LinkedIn:** www.linkedin.com/in/mohamed-salah-al-dien-556441262
+
+
