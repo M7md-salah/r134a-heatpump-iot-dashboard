@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heat Pump R-134a | لوحة القراءات والتحليل المباشر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body class="dashboard-body">
+  <div class="container">
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="logo-box">
+          <img src="https://i.postimg.cc/1RVSmpzn/mainlogoforbanner.png"
+               alt="شعار الكلية"
+               referrerpolicy="no-referrer"
+               onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';">
+          <div id="logoFallback" class="logo-fallback">HEAT<br>PUMP</div>
+        </div>
+        <div class="title-group">
+          <h1>لوحة مراقبة وتحليل المضخة الحرارية (Heat Pump - R134a)</h1>
+          <p>نظام قياس حرارة مباشر عبر ESP32 وحسابات ديناميكا حرارية لحظية عبر CoolProp</p>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <a href="{{ url_for('home') }}" class="btn-home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="M12 5l7 7-7 7"/>
+          </svg>
+          <span>العودة للرئيسية</span>
+        </a>
+
+        <div class="status-badge" id="statusBadge" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span id="src">جاري الاتصال...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive Vapor-Compression Cycle Schematic (SVG) -->
+    <section class="schematic-card" aria-label="المخطط التفاعلي لدورة المضخة الحرارية">
+      <div class="schematic-header">
+        <div class="schematic-title-wrap">
+          <span class="schematic-badge">R-134a CYCLE</span>
+          <h2>المخطط التفاعلي لدورة الانضغاط البخاري (Vapor-Compression Schematic)</h2>
+        </div>
+        <div class="schematic-inspector" id="svgInspector">
+          مرر المؤشر على أي نقطة أو مكوّن لعرض التفاصيل
+        </div>
+      </div>
+
+      <div class="svg-stage">
+        <svg class="cycle-svg" viewBox="0 0 980 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رسم تخطيطي تفاعلي لدورة المضخة الحرارية من 4 نقاط">
+          <defs>
+            <linearGradient id="pipeCompGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+            <linearGradient id="pipeValveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="condCoilGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#fb923c"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+            <linearGradient id="evapCoilGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0ea5e9"/>
+            </linearGradient>
+            <marker id="arrowCool" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrowWarm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b"/>
+            </marker>
+          </defs>
+
+          <!-- Subtle engineering grid lines -->
+          <g stroke="rgba(56, 189, 248, 0.05)" stroke-width="1">
+            <line x1="0" y1="85" x2="980" y2="85"/>
+            <line x1="0" y1="210" x2="980" y2="210"/>
+            <line x1="0" y1="335" x2="980" y2="335"/>
+            <line x1="135" y1="0" x2="135" y2="430"/>
+            <line x1="490" y1="0" x2="490" y2="430"/>
+            <line x1="845" y1="0" x2="845" y2="430"/>
+          </g>
+
+          <!-- Base Piping Paths -->
+          <!-- 4 -> 1 (Bottom: Evaporator low-pressure cool side, right to left) -->
+          <path d="M 845 245 L 845 335 L 600 335" fill="none" stroke="rgba(56, 189, 248, 0.25)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 380 335 L 135 335 L 135 254" fill="none" stroke="rgba(56, 189, 248, 0.25)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- 1 -> 2 -> 3 (Left top to Condenser & Valve: high-pressure warm side) -->
+          <path d="M 135 166 L 135 85 L 380 85" fill="none" stroke="rgba(245, 158, 11, 0.25)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 600 85 L 845 85 L 845 175" fill="none" stroke="rgba(245, 158, 11, 0.25)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Animated Flow Dashes (Clockwise: 1 -> 2 -> 3 -> 4 -> 1) -->
+          <path class="flow-line" d="M 135 166 L 135 85 L 376 85" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrowWarm)"/>
+          <path class="flow-line" d="M 600 85 L 845 85 L 845 171" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrowWarm)"/>
+          <path class="flow-line" d="M 845 245 L 845 335 L 604 335" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrowCool)"/>
+          <path class="flow-line" d="M 380 335 L 135 335 L 135 258" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrowCool)"/>
+
+          <!-- COMPONENT: CONDENSER (Top Center) -->
+          <g class="svg-component is-warm" data-inspect="condenser">
+            <rect x="380" y="50" width="220" height="70" rx="14" fill="rgba(245, 158, 11, 0.08)" stroke="rgba(245, 158, 11, 0.55)" stroke-width="1.8"/>
+            <path d="M 384 85 L 405 85 L 420 64 L 442 106 L 464 64 L 486 106 L 508 64 L 530 106 L 552 64 L 574 106 L 590 85 L 596 85"
+                  fill="none" stroke="url(#condCoilGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Heat rejection arrows -->
+            <path d="M 445 45 L 445 21" stroke="#fb923c" stroke-width="2.2" marker-end="url(#arrowWarm)"/>
+            <path d="M 490 45 L 490 21" stroke="#fb923c" stroke-width="2.2" marker-end="url(#arrowWarm)"/>
+            <path d="M 535 45 L 535 21" stroke="#fb923c" stroke-width="2.2" marker-end="url(#arrowWarm)"/>
+            <text id="svgQH" x="490" y="13" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">qH = -- kJ/kg</text>
+            <text x="490" y="140" text-anchor="middle" fill="#fde68a" font-family="Cairo, sans-serif" font-size="13.5" font-weight="800" style="direction: rtl;">المكثف (Condenser)</text>
+          </g>
+
+          <!-- COMPONENT: EVAPORATOR (Bottom Center) -->
+          <g class="svg-component" data-inspect="evaporator">
+            <rect x="380" y="300" width="220" height="70" rx="14" fill="rgba(56, 189, 248, 0.08)" stroke="rgba(56, 189, 248, 0.55)" stroke-width="1.8"/>
+            <path d="M 596 335 L 575 335 L 560 314 L 538 356 L 516 314 L 494 356 L 472 314 L 450 356 L 428 314 L 406 356 L 390 335 L 384 335"
+                  fill="none" stroke="url(#evapCoilGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Heat absorption arrows -->
+            <path d="M 445 404 L 445 376" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCool)"/>
+            <path d="M 490 404 L 490 376" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCool)"/>
+            <path d="M 535 404 L 535 376" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCool)"/>
+            <text x="490" y="422" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">Q_L (Heat Absorbed)</text>
+            <text x="490" y="290" text-anchor="middle" fill="#bae6fd" font-family="Cairo, sans-serif" font-size="13.5" font-weight="800" style="direction: rtl;">المبخر (Evaporator)</text>
+          </g>
+
+          <!-- COMPONENT: COMPRESSOR (Left Center) -->
+          <g class="svg-component is-warm" data-inspect="compressor">
+            <circle cx="135" cy="210" r="44" fill="#0d1b33" stroke="url(#pipeCompGrad)" stroke-width="3"/>
+            <polygon points="116,232 154,232 145,186 125,186" fill="rgba(56, 189, 248, 0.14)" stroke="#93c5fd" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="135" cy="210" r="5" fill="#facc15"/>
+            <!-- Work Input arrow -->
+            <path d="M 28 210 L 84 210" stroke="#facc15" stroke-width="2.4" marker-end="url(#arrowWarm)"/>
+            <text id="svgWin" x="56" y="196" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">w_in = --</text>
+            <text x="194" y="205" text-anchor="start" fill="#f8fafc" font-family="Cairo, sans-serif" font-size="13.5" font-weight="800" style="direction: rtl;">الضاغط</text>
+            <text x="194" y="223" text-anchor="start" fill="#94a3b8" font-family="JetBrains Mono, sans-serif" font-size="11" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">Compressor</text>
+          </g>
+
+          <!-- COMPONENT: EXPANSION VALVE (Right Center) -->
+          <g class="svg-component" data-inspect="valve">
+            <rect x="807" y="170" width="76" height="80" rx="14" fill="rgba(13, 27, 51, 0.9)" stroke="url(#pipeValveGrad)" stroke-width="2"/>
+            <polygon points="824,185 866,185 845,210" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="824,235 866,235 845,210" fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="816" y1="210" x2="874" y2="210" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="3 3"/>
+            <text x="795" y="205" text-anchor="end" fill="#f8fafc" font-family="Cairo, sans-serif" font-size="13.5" font-weight="800" style="direction: rtl;">صمام التمدد</text>
+            <text x="795" y="223" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">Expansion Valve</text>
+          </g>
+
+          <!-- STATE POINT 1 (Evaporator Exit / Compressor Inlet) -->
+          <g class="svg-state-node" data-inspect="state1">
+            <circle cx="244" cy="335" r="12" fill="#070d19" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="244" y="339" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr;">1</text>
+            <rect x="165" y="355" width="160" height="63" rx="10" fill="rgba(11, 22, 42, 0.94)" stroke="rgba(56, 189, 248, 0.50)" stroke-width="1.4"/>
+            <text id="svgT1" x="245" y="374" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr; unicode-bidi: isolate;">T1: -- °C</text>
+            <text id="svgP1_1" x="245" y="392" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">P1: -- bar</text>
+            <text id="svgH1" x="245" y="409" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">h1: -- kJ/kg</text>
+          </g>
+
+          <!-- STATE POINT 2 (Compressor Exit / Condenser Inlet) -->
+          <g class="svg-state-node is-warm" data-inspect="state2">
+            <circle cx="244" cy="85" r="12" fill="#070d19" stroke="#f59e0b" stroke-width="2.5"/>
+            <text x="244" y="89" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr;">2</text>
+            <rect x="165" y="10" width="160" height="63" rx="10" fill="rgba(11, 22, 42, 0.94)" stroke="rgba(245, 158, 11, 0.55)" stroke-width="1.4"/>
+            <text id="svgT2" x="245" y="29" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr; unicode-bidi: isolate;">T2: -- °C</text>
+            <text id="svgP2_2" x="245" y="47" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">P2: -- bar</text>
+            <text id="svgH2" x="245" y="64" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">h2: -- kJ/kg</text>
+          </g>
+
+          <!-- STATE POINT 3 (Condenser Exit / Expansion Valve Inlet) -->
+          <g class="svg-state-node is-warm" data-inspect="state3">
+            <circle cx="736" cy="85" r="12" fill="#070d19" stroke="#f59e0b" stroke-width="2.5"/>
+            <text x="736" y="89" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr;">3</text>
+            <rect x="656" y="10" width="160" height="63" rx="10" fill="rgba(11, 22, 42, 0.94)" stroke="rgba(245, 158, 11, 0.55)" stroke-width="1.4"/>
+            <text id="svgT3" x="736" y="29" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr; unicode-bidi: isolate;">T3: -- °C</text>
+            <text id="svgP2_3" x="736" y="47" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">P2: -- bar</text>
+            <text id="svgH3" x="736" y="64" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">h3: -- kJ/kg</text>
+          </g>
+
+          <!-- STATE POINT 4 (Expansion Valve Exit / Evaporator Inlet) -->
+          <g class="svg-state-node" data-inspect="state4">
+            <circle cx="736" cy="335" r="12" fill="#070d19" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="736" y="339" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr;">4</text>
+            <rect x="656" y="355" width="160" height="63" rx="10" fill="rgba(11, 22, 42, 0.94)" stroke="rgba(56, 189, 248, 0.50)" stroke-width="1.4"/>
+            <text id="svgT4" x="736" y="374" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" style="direction: ltr; unicode-bidi: isolate;">Tsat: -- °C</text>
+            <text id="svgP1_4" x="736" y="392" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" style="direction: ltr; unicode-bidi: isolate;">P1: -- bar</text>
+            <text id="svgH4" x="736" y="409" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" style="direction: ltr; unicode-bidi: isolate;">h4: -- kJ/kg</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="schematic-legend">
+        <div class="legend-items">
+          <span class="legend-item"><span class="legend-swatch cool"></span> خط الضغط المنخفض (P1 - Evaporator)</span>
+          <span class="legend-item"><span class="legend-swatch warm"></span> خط الضغط المرتفع (P2 - Condenser)</span>
+          <span class="legend-item"><span class="legend-swatch two-phase"></span> انتقال طوري / تمدد</span>
+        </div>
+        <span>تتحدّث القيم على المخطط لحظياً مع بيانات ESP32 و CoolProp</span>
+      </div>
+    </section>
+
+    <!-- 1. Live Temperature Sensors -->
+    <div class="section-title">
+      <h2>1. قراءات حساسات الحرارة المباشرة (DS18B20)</h2>
+      <span>تحديث تلقائي كل ثانيتين من الـ ESP32</span>
+    </div>
+    <div class="grid-3">
+      <div class="card sensor-cool">
+        <span class="tag">مخرج المبخر - <span class="mono">T1</span></span>
+        <div class="label">حرارة قبل الضاغط (Suction Temp)</div>
+        <div class="val" id="T1">--</div>
+      </div>
+      <div class="card sensor-hot">
+        <span class="tag">مخرج الضاغط - <span class="mono">T2</span></span>
+        <div class="label">حرارة بعد الضاغط (Discharge Temp)</div>
+        <div class="val" id="T2">--</div>
+      </div>
+      <div class="card sensor-subcool">
+        <span class="tag">مخرج المكثف - <span class="mono">T3</span></span>
+        <div class="label">حرارة بعد المكثف (Condenser Exit)</div>
+        <div class="val" id="T3">--</div>
+      </div>
+    </div>
+
+    <!-- 2. Manual Pressure Input -->
+    <div class="section-title">
+      <h2>2. إدخال ضغوط التشغيل يدوياً (Manual Pressure Control)</h2>
+      <span>أدخل القيم المقاسة واضغط زر الحساب لبدء التحليل</span>
+    </div>
+    <div class="control-panel">
+      <div class="control-grid">
+        <div class="input-group">
+          <label for="inputP1">ضغط السحب المنخفض (P1 - Suction Pressure)</label>
+          <div class="input-wrap">
+            <input type="number" id="inputP1" step="0.1" placeholder="مثال: 1.0">
+            <span class="suffix">bar</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="inputP2">ضغط الطرد العالي (P2 - Discharge Pressure)</label>
+          <div class="input-wrap">
+            <input type="number" id="inputP2" step="0.1" placeholder="مثال: 9.0">
+            <span class="suffix">bar</span>
+          </div>
+        </div>
+
+        <div>
+          <button class="btn-calc" id="btnCalc" onclick="submitPressures()">احسب الدورة وحدّث النتائج</button>
+        </div>
+      </div>
+
+      <div class="calc-note" id="calcStatus">
+        في انتظار إدخال قيمتي الضغط (P1 و P2) والضغط على زر الحساب لبدء حسابات CoolProp.
+      </div>
+    </div>
+
+    <!-- 3. Thermodynamic Performance -->
+    <div class="section-title">
+      <h2>3. حسابات الأداء والكفاءة (R-134a Properties)</h2>
+      <span id="activePressures">الضغوط المطبّقة: لم يتم الإدخال بعد</span>
+    </div>
+    <div class="grid-auto">
+      <div class="card">
+        <div class="label">درجات حرارة التشبع (Tsat L / H)</div>
+        <div class="val" style="font-size: 21px;" id="tsat">--</div>
+      </div>
+      <div class="card">
+        <div class="label">حرارة التدفئة (qH)</div>
+        <div class="val" id="qH">--</div>
+      </div>
+      <div class="card">
+        <div class="label">شغل الضاغط (w_in)</div>
+        <div class="val" id="win">--</div>
+      </div>
+      <div class="card">
+        <div class="label">معامل الأداء الفعلي (COP_HP)</div>
+        <div class="val highlight" id="cop">--</div>
+      </div>
+      <div class="card">
+        <div class="label">معامل كارنو المثالي (COP Carnot)</div>
+        <div class="val" id="carnot">--</div>
+      </div>
+      <div class="card">
+        <div class="label">الكفاءة النسبية (Efficiency)</div>
+        <div class="val highlight" id="eff">--</div>
+      </div>
+    </div>
+
+    <!-- 4. Enthalpy Table -->
+    <div class="section-title">
+      <h2>4. جدول قيم المحتوى الحراري عند نقاط الدورة (Enthalpy)</h2>
+      <span>الوحدة: <span class="mono">kJ/kg</span></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>النقطة</th>
+            <th>الموقع في الدورة</th>
+            <th>حالة الفريون</th>
+            <th>قيمة المحتوى الحراري (h)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-state="1">
+            <td><span class="state-num">1</span></td>
+            <td>مدخل الضاغط (Evaporator Exit)</td>
+            <td>بخار مشبع / محمص (<span class="mono">P1, T1</span>)</td>
+            <td class="mono" id="h1">--</td>
+          </tr>
+          <tr data-state="2">
+            <td><span class="state-num warm">2</span></td>
+            <td>مخرج الضاغط (Compressor Exit)</td>
+            <td>بخار محمص عالي الضغط (<span class="mono">P2, T2</span>)</td>
+            <td class="mono" id="h2">--</td>
+          </tr>
+          <tr data-state="3">
+            <td><span class="state-num warm">3</span></td>
+            <td>مخرج المكثف (Condenser Exit)</td>
+            <td>سائل مشبع / مبرد دونياً (<span class="mono">P2, T3</span>)</td>
+            <td class="mono" id="h3">--</td>
+          </tr>
+          <tr data-state="4">
+            <td><span class="state-num">4</span></td>
+            <td>مخرج صمام التمدد (Expansion Valve)</td>
+            <td>خليط سائل وبخار (<span class="mono">h4 = h3</span>)</td>
+            <td class="mono" id="h4">--</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+</body>
+</html>

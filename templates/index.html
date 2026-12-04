@@ -2,77 +2,122 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>Heat Pump R-134a Dashboard</title>
-  <style>
-    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
-    h1 { text-align: center; color: #38bdf8; }
-    .status { text-align: center; margin-bottom: 20px; font-weight: bold; color: #4ade80; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
-    .card { background: #1e293b; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #334155; }
-    .label { font-size: 14px; color: #94a3b8; }
-    .val { font-size: 26px; font-weight: bold; margin-top: 8px; color: #f8fafc; direction: ltr; }
-    .highlight { color: #facc15; }
-    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
-    th, td { padding: 12px; text-align: center; border-bottom: 1px solid #334155; }
-    th { background: #334155; color: #38bdf8; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heat Pump R-134a | نظام مراقبة وتحليل المضخة الحرارية الذكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 </head>
-<body>
-  <h1>لوحة مراقبة المضخة الحرارية (Heat Pump - R134a)</h1>
-  <div class="status" id="src">جاري الاتصال...</div>
+<body class="landing-body">
+  <!-- Interactive HTML5 Canvas: 3D R-134a Molecules & Thermal Gradient Particles -->
+  <canvas id="thermalCanvas" aria-hidden="true"></canvas>
+  <div class="landing-vignette" aria-hidden="true"></div>
 
-  <h3>1. قراءات الحساسات المباشرة</h3>
-  <div class="grid">
-    <div class="card"><div class="label">حرارة قبل الكباس (T1)</div><div class="val" id="T1">--</div></div>
-    <div class="card"><div class="label">حرارة بعد الكباس (T2)</div><div class="val" id="T2">--</div></div>
-    <div class="card"><div class="label">حرارة بعد المكثف (T3)</div><div class="val" id="T3">--</div></div>
-    <div class="card"><div class="label">ضغط السحب (P1)</div><div class="val" id="P1">--</div></div>
-    <div class="card"><div class="label">ضغط الطرد (P2)</div><div class="val" id="P2">--</div></div>
-  </div>
+  <main class="landing-shell">
+    <!-- Glassmorphism Hero Section -->
+    <section class="hero-card" aria-label="الواجهة الرئيسية">
+      <div class="hero-topbar">
+        <div class="hero-brand-wrap">
+          <div class="logo-box">
+            <img src="https://i.postimg.cc/1RVSmpzn/mainlogoforbanner.png"
+                 alt="شعار الكلية"
+                 referrerpolicy="no-referrer"
+                 onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';">
+            <div id="logoFallback" class="logo-fallback">HEAT<br>PUMP</div>
+          </div>
+          <div class="refrigerant-chip">
+            <span>وسيط التبريد:</span>
+            <span class="chem">R-134a · CH₂FCF₃</span>
+          </div>
+        </div>
 
-  <h3>2. حسابات الأداء والكفاءة (من جدول R-134a)</h3>
-  <div class="grid">
-    <div class="card"><div class="label">حرارة التدفئة (qH)</div><div class="val" id="qH">--</div></div>
-    <div class="card"><div class="label">شغل الكباس (w_in)</div><div class="val" id="win">--</div></div>
-    <div class="card"><div class="label">معامل الأداء (COP_HP)</div><div class="val highlight" id="cop">--</div></div>
-    <div class="card"><div class="label">كارنو المثالي (COP Carnot)</div><div class="val" id="carnot">--</div></div>
-    <div class="card"><div class="label">الكفاءة النسبية</div><div class="val highlight" id="eff">--</div></div>
-  </div>
+        <!-- Live Telemetry Preview Pill -->
+        <div class="telemetry-pill" id="heroTelemetryPill" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span id="heroTelemetryText">في انتظار اتصال ESP32</span>
+          <span class="telemetry-mini" id="heroTelemetryMini"></span>
+        </div>
+      </div>
 
-  <h3>3. جدول قيم المحتوى الحراري (Enthalpy)</h3>
-  <table>
-    <tr><th>النقطة</th><th>المكان في الدورة</th><th>قيمة h (kJ/kg)</th></tr>
-    <tr><td>1</td><td>مدخل الكباس (Evaporator Exit)</td><td id="h1">--</td></tr>
-    <tr><td>2</td><td>مخرج الكباس (Compressor Exit)</td><td id="h2">--</td></tr>
-    <tr><td>3</td><td>مخرج المكثف (Condenser Exit)</td><td id="h3">--</td></tr>
-    <tr><td>4</td><td>مخرج صمام التمدد (Expansion Valve)</td><td id="h4">--</td></tr>
-  </table>
+      <div class="hero-content">
+        <div class="hero-eyebrow">THERMODYNAMICS · IoT TELEMETRY · COOLPROP EOS</div>
+        <h1 class="hero-title">
+          نظام مراقبة وتحليل المضخة الحرارية الذكي (<span class="accent-gradient">Heat Pump R-134a</span>)
+        </h1>
+        <p class="hero-subtitle">
+          منصة هندسية متكاملة لقياس درجات الحرارة لحظياً عبر <span class="tech-code">ESP32</span> وحساب خصائص الفريون الديناميكية باستخدام <span class="tech-code">CoolProp</span>
+        </p>
 
-  <script>
-    async function loadData() {
-      try {
-        const res = await fetch('/api/latest');
-        const d = await res.json();
-        if (d.error) return;
-        document.getElementById('src').innerText = d.source;
-        document.getElementById('T1').innerText = d.T1 + " °C";
-        document.getElementById('T2').innerText = d.T2 + " °C";
-        document.getElementById('T3').innerText = d.T3 + " °C";
-        document.getElementById('P1').innerText = d.P1 + " bar";
-        document.getElementById('P2').innerText = d.P2 + " bar";
-        document.getElementById('qH').innerText = d.qH + " kJ/kg";
-        document.getElementById('win').innerText = d.w_in + " kJ/kg";
-        document.getElementById('cop').innerText = d.COP_HP;
-        document.getElementById('carnot').innerText = d.COP_Carnot;
-        document.getElementById('eff').innerText = d.Efficiency + " %";
-        document.getElementById('h1').innerText = d.h1;
-        document.getElementById('h2').innerText = d.h2;
-        document.getElementById('h3').innerText = d.h3;
-        document.getElementById('h4').innerText = d.h4;
-      } catch (e) {}
-    }
-    loadData();
-    setInterval(loadData, 2000);
-  </script>
+        <div class="hero-actions">
+          <a href="{{ url_for('dashboard') }}" class="cta-btn">
+            <span>الدخول إلى لوحة القراءات والتحليل المباشر</span>
+            <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"/>
+              <path d="M12 19l-7-7 7-7"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="thermo-legend" aria-hidden="true">
+          <span class="thermo-side cool">المبخر · ضغط منخفض (Evaporator)</span>
+          <span class="thermo-bar"></span>
+          <span class="thermo-side warm">المكثف · ضغط مرتفع (Condenser)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Compact Engineering Feature Cards -->
+    <section class="features-grid" aria-label="مميزات المنصة الهندسية">
+      <article class="feature-card">
+        <div class="feature-head">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+            </svg>
+          </div>
+          <h2 class="feature-title">قراءات حية من الحساسات</h2>
+        </div>
+        <p class="feature-desc">
+          استقبال مباشر لدرجات الحرارة <span class="tech-code">T1, T2, T3</span> من حساسات <span class="tech-code">DS18B20</span> عبر <span class="tech-code">ESP32</span>.
+        </p>
+      </article>
+
+      <article class="feature-card warm-accent">
+        <div class="feature-head">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 12l4-4"/>
+              <path d="M8.5 16.5h7"/>
+            </svg>
+          </div>
+          <h2 class="feature-title">تحكم يدوي دقيق في الضغوط</h2>
+        </div>
+        <p class="feature-desc">
+          إدخال ضغط السحب <span class="tech-code warm">P1</span> وضغط الطرد <span class="tech-code warm">P2</span> لتحديث حسابات الدورة فورياً.
+        </p>
+      </article>
+
+      <article class="feature-card gold-accent">
+        <div class="feature-head">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="M7 14l4-4 3 3 5-6"/>
+            </svg>
+          </div>
+          <h2 class="feature-title">تحليل ديناميكي حراري لحظي</h2>
+        </div>
+        <p class="feature-desc">
+          حساب المحتوى الحراري <span class="tech-code">h1–h4</span> ومعامل الأداء <span class="tech-code">COP</span> وكفاءة كارنو عبر مكتبة <span class="tech-code">CoolProp</span>.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/particles.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
 </body>
 </html>

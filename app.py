@@ -4,13 +4,23 @@ from CoolProp.CoolProp import PropsSI
 app = Flask(__name__)
 
 latest = {
-    "T1": -2.0, "T2": 70.0, "T3": 32.0,
-    "P1": 1.0, "P2": 9.0, "source": "قيم تجريبية (في انتظار ESP32)"
+    "T1": 0.0,
+    "T2": 0.0,
+    "T3": 0.0,
+    "P1": None,
+    "P2": None,
+    "calculated": False,
+    "source": "في انتظار اتصال الـ ESP32..."
 }
 
 def calc_cycle(T1_c, T2_c, T3_c, P1_g, P2_g):
     P1 = (P1_g + 1.01325) * 1e5
     P2 = (P2_g + 1.01325) * 1e5
+    if P1 <= 0 or P2 <= 0:
+        raise ValueError("قيمة الضغط المطلق غير صحيحة (يجب أن يكون الضغط المقاس أكبر من -1 bar)")
+    if P2 <= P1:
+        raise ValueError("يجب أن يكون ضغط الطرد (P2) أكبر من ضغط السحب (P1)")
+
     T1 = T1_c + 273.15
     T2 = T2_c + 273.15
     T3 = T3_c + 273.15
@@ -38,6 +48,7 @@ def calc_cycle(T1_c, T2_c, T3_c, P1_g, P2_g):
     eff = (cop_hp / cop_carnot) * 100.0 if cop_carnot > 0 else 0
 
     return {
+        "calculated": True,
         "T1": round(T1_c, 2), "T2": round(T2_c, 2), "T3": round(T3_c, 2),
         "P1": round(P1_g, 2), "P2": round(P2_g, 2),
         "T_sat_L": round(T_sat_L - 273.15, 2),
@@ -54,23 +65,67 @@ def calc_cycle(T1_c, T2_c, T3_c, P1_g, P2_g):
 def home():
     return render_template('index.html')
 
+@app.route('/dashboard')
+def dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/api/pressure', methods=['POST'])
+def set_pressure():
+    try:
+        data = request.get_json()
+        p1_val = float(data["P1"])
+        p2_val = float(data["P2"])
+        res = calc_cycle(latest["T1"], latest["T2"], latest["T3"], p1_val, p2_val)
+        latest["P1"] = p1_val
+        latest["P2"] = p2_val
+        latest["calculated"] = True
+        res["source"] = latest["source"]
+        res["status"] = "ok"
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
 @app.route('/api/data', methods=['POST'])
 def receive_data():
-    data = request.get_json()
-    latest["T1"] = float(data["T1"])
-    latest["T2"] = float(data["T2"])
-    latest["T3"] = float(data["T3"])
-    latest["P1"] = float(data["P1"])
-    latest["P2"] = float(data["P2"])
-    latest["source"] = "متصل بالـ ESP32 لايف"
-    return jsonify({"status": "ok"})
+    try:
+        data = request.get_json()
+        latest["T1"] = float(data["T1"])
+        latest["T2"] = float(data["T2"])
+        latest["T3"] = float(data["T3"])
+        latest["source"] = "متصل بالـ ESP32 لايف (حساسات حقيقية)"
+
+        if latest["calculated"] and latest["P1"] is not None and latest["P2"] is not None:
+            res = calc_cycle(latest["T1"], latest["T2"], latest["T3"], latest["P1"], latest["P2"])
+            res["status"] = "ok"
+            return jsonify(res)
+        else:
+            return jsonify({
+                "status": "waiting_pressure",
+                "calculated": False,
+                "T1": round(latest["T1"], 2),
+                "T2": round(latest["T2"], 2),
+                "T3": round(latest["T3"], 2)
+            })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
 @app.route('/api/latest')
 def get_latest():
     try:
-        res = calc_cycle(latest["T1"], latest["T2"], latest["T3"], latest["P1"], latest["P2"])
-        res["source"] = latest["source"]
-        return jsonify(res)
+        if latest["calculated"] and latest["P1"] is not None and latest["P2"] is not None:
+            res = calc_cycle(latest["T1"], latest["T2"], latest["T3"], latest["P1"], latest["P2"])
+            res["source"] = latest["source"]
+            return jsonify(res)
+        else:
+            return jsonify({
+                "calculated": False,
+                "T1": round(latest["T1"], 2),
+                "T2": round(latest["T2"], 2),
+                "T3": round(latest["T3"], 2),
+                "P1": latest["P1"],
+                "P2": latest["P2"],
+                "source": latest["source"]
+            })
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
