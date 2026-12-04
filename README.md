@@ -4,7 +4,7 @@
 
 يرسل متحكم **ESP32** قراءات درجة الحرارة والضغط عبر Wi-Fi إلى خادم **Flask**، ويستخدم محرك **CoolProp** لإجراء الحسابات الديناميكية الحرارية وعرض النتائج عبر لوحة ويب مباشرة.
 
-[![Dashboard Preview](https://github.com/user-attachments/assets/3bf54572-96cd-47d7-b912-6c75bcc6feed)](https://github.com/M7md-salah/r134a-heatpump-iot-dashboard)
+<img width="1897" height="977" alt="Screenshot 2026-12-04 131834" src="https://github.com/user-attachments/assets/8c91be89-4354-44f8-bb1e-03a80674c066" />
 
 ---
 
